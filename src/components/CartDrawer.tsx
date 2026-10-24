@@ -74,7 +74,7 @@ const CartDrawer: React.FC = () => {
                                     <div key={item.cartId} className="flex gap-4">
                                         <div className="w-20 h-24 flex-shrink-0 bg-gray-100 rounded overflow-hidden">
                                             <img
-                                                src={item.images?.[0]?.image_url || 'https://placehold.co/400x600'}
+                                                src={item.image || item.images?.[0]?.image_url || 'https://placehold.co/400x600'}
                                                 alt={item.name}
                                                 className="w-full h-full object-cover"
                                             />
@@ -90,7 +90,21 @@ const CartDrawer: React.FC = () => {
                                                         <X size={16} />
                                                     </button>
                                                 </div>
-                                                <p className="text-sm text-gray-500 mt-1">Size: {item.selectedSize}</p>
+                                                <div className="flex items-center gap-2 mt-1 text-xs text-gray-500">
+                                                    {item.selectedColor && (
+                                                        <span className="flex items-center gap-1">
+                                                            {item.selectedColorHex && (
+                                                                <span
+                                                                    className="w-2.5 h-2.5 rounded-full border border-gray-300 inline-block"
+                                                                    style={{ backgroundColor: item.selectedColorHex }}
+                                                                />
+                                                            )}
+                                                            <span>{item.selectedColor}</span>
+                                                            <span className="text-gray-300">/</span>
+                                                        </span>
+                                                    )}
+                                                    <span>Size: <strong className="text-dark font-medium">{item.selectedSize}</strong></span>
+                                                </div>
                                             </div>
                                             <div className="flex items-center justify-between mt-2">
                                                 <div className="flex items-center border border-gray-200 rounded">

@@ -401,7 +401,9 @@ const Checkout: React.FC = () => {
                             <div className="space-y-2 mb-4 text-sm max-h-60 overflow-y-auto">
                                 {cart.map(item => (
                                     <div key={item.cartId} className="flex justify-between text-gray-600 text-xs">
-                                        <span className="truncate max-w-[200px]">{item.name} ({item.selectedSize}) x {item.quantity}</span>
+                                        <span className="truncate max-w-[200px]">
+                                            {item.name} ({item.selectedColor ? `${item.selectedColor} / ` : ''}{item.selectedSize}) x {item.quantity}
+                                        </span>
                                         <span className="font-medium">₹{(item.sale_price || item.price) * item.quantity}</span>
                                     </div>
                                 ))}

@@ -9,8 +9,8 @@ import {
     where,
     serverTimestamp
 } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { db, storage } from './firebase';
+import { db } from './firebase';
+import { uploadImageToCloudinary } from './cloudinaryService';
 import type { Review } from '../types';
 
 /**
@@ -49,12 +49,8 @@ export async function submitCustomerReview(
     const uploadedUrls: string[] = [];
 
     for (const file of images) {
-        const ext = file.name.split('.').pop() || 'jpg';
-        const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${ext}`;
-        const storageRef = ref(storage, `reviews/${productId}/${fileName}`);
-        const snapshot = await uploadBytes(storageRef, file);
-        const url = await getDownloadURL(snapshot.ref);
-        uploadedUrls.push(url);
+        const uploadResult = await uploadImageToCloudinary(file, 'reviews');
+        uploadedUrls.push(uploadResult.secure_url);
     }
 
     const reviewDoc = {

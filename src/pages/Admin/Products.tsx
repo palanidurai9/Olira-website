@@ -6,8 +6,10 @@ import {
     saveAdminProduct,
     deleteAdminProduct
 } from '../../services/adminService';
-import type { Product, Category, ProductVariant } from '../../types';
+import type { Product, Category } from '../../types';
 import { Plus, Edit2, Trash2, Search, X, Save, Loader2, Upload, Star } from 'lucide-react';
+import { validateImageFile } from '../../services/cloudinaryService';
+import { ProductVariantManager } from '../../components/admin/ProductVariantManager';
 
 const Products: React.FC = () => {
     const location = useLocation();
@@ -22,6 +24,7 @@ const Products: React.FC = () => {
     const [currentProduct, setCurrentProduct] = useState<Partial<Product>>({
         sizes: ['S', 'M', 'L', 'XL'],
         colors: [],
+        color_variants: [],
         variants: [],
         stock: 10,
         featured: false,
@@ -31,6 +34,7 @@ const Products: React.FC = () => {
     });
     const [saving, setSaving] = useState(false);
     const [newImages, setNewImages] = useState<{ file: File; index: number; preview: string }[]>([]);
+    const [stagedColorImages, setStagedColorImages] = useState<{ colorId: string; file: File; index: number; preview: string }[]>([]);
 
     useEffect(() => {
         fetchData();
@@ -64,6 +68,7 @@ const Products: React.FC = () => {
 
     const handleOpenSidebar = (product?: Product) => {
         setNewImages([]);
+        setStagedColorImages([]);
         if (product) {
             setCurrentProduct({ ...product });
         } else {
@@ -76,9 +81,10 @@ const Products: React.FC = () => {
                 fabric: 'Premium Viscose Rayon',
                 care: 'Dry Clean or Gentle Hand Wash',
                 sizes: ['S', 'M', 'L', 'XL'],
-                colors: ['Olive', 'Blush Pink'],
+                colors: [],
+                color_variants: [],
                 variants: [],
-                stock: 20,
+                stock: 0,
                 featured: false,
                 new_arrival: true,
                 bestseller: false,
@@ -94,6 +100,14 @@ const Products: React.FC = () => {
     const handleImageSelect = (event: React.ChangeEvent<HTMLInputElement>, index: number) => {
         if (!event.target.files || event.target.files.length === 0) return;
         const file = event.target.files[0];
+
+        const validation = validateImageFile(file);
+        if (!validation.valid) {
+            alert(validation.error);
+            event.target.value = '';
+            return;
+        }
+
         const preview = URL.createObjectURL(file);
 
         setNewImages(prev => {
@@ -102,35 +116,41 @@ const Products: React.FC = () => {
         });
     };
 
-    const handleGenerateVariants = () => {
-        const sizes = currentProduct.sizes || ['S', 'M', 'L', 'XL'];
-        const colors = currentProduct.colors && currentProduct.colors.length > 0 ? currentProduct.colors : ['Standard'];
-        const basePrice = Number(currentProduct.price) || 0;
-        const perVariantStock = Math.max(1, Math.floor((Number(currentProduct.stock) || 20) / (sizes.length * colors.length)));
-
-        const generated: ProductVariant[] = [];
-        sizes.forEach(size => {
-            colors.forEach(color => {
-                generated.push({
-                    id: `var-${size}-${color}`.toLowerCase(),
-                    sku: `${currentProduct.sku || 'OLR'}-${size}-${color.substring(0, 3)}`.toUpperCase(),
-                    size,
-                    color,
-                    price: basePrice,
-                    stock: perVariantStock,
-                    active: true
-                });
-            });
-        });
-
-        setCurrentProduct(prev => ({ ...prev, variants: generated }));
-    };
-
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault();
         setSaving(true);
 
         try {
+            // Validation
+            if (currentProduct.color_variants && currentProduct.color_variants.length > 0) {
+                if (currentProduct.color_variants.some(c => !c.name.trim())) {
+                    alert('Please provide a name for each color variant.');
+                    setSaving(false);
+                    return;
+                }
+
+                const colorNames = currentProduct.color_variants.map(c => c.name.trim().toLowerCase());
+                if (new Set(colorNames).size !== colorNames.length) {
+                    alert('Duplicate color names detected. Each color variant must have a unique name.');
+                    setSaving(false);
+                    return;
+                }
+
+                const allVars = currentProduct.color_variants.flatMap(c => c.variants);
+                if (allVars.some(v => v.stock < 0)) {
+                    alert('Variant stock cannot be negative.');
+                    setSaving(false);
+                    return;
+                }
+
+                const skus = allVars.map(v => v.sku?.trim()).filter(Boolean);
+                if (new Set(skus).size !== skus.length) {
+                    alert('Duplicate SKU detected across variants. Each variant should have a unique SKU.');
+                    setSaving(false);
+                    return;
+                }
+            }
+
             const catObj = categories.find(c => c.id === currentProduct.category_id);
             const productToSave: Partial<Product> = {
                 ...currentProduct,
@@ -139,7 +159,8 @@ const Products: React.FC = () => {
 
             await saveAdminProduct(
                 productToSave,
-                newImages.map(item => ({ file: item.file, index: item.index }))
+                newImages.map(item => ({ file: item.file, index: item.index })),
+                stagedColorImages.map(item => ({ colorId: item.colorId, file: item.file, index: item.index }))
             );
 
             await fetchData();
@@ -461,7 +482,23 @@ const Products: React.FC = () => {
                                         return (
                                             <div key={idx} className="relative aspect-[3/4] border-2 border-dashed border-gray-200 rounded-lg overflow-hidden flex flex-col items-center justify-center bg-gray-50 hover:border-primary group">
                                                 {displayImg ? (
-                                                    <img src={displayImg} alt="" className="w-full h-full object-cover" />
+                                                    <>
+                                                        <img src={displayImg} alt="" className="w-full h-full object-cover" />
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setNewImages(prev => prev.filter(item => item.index !== idx));
+                                                                const updatedImages = [...(currentProduct.images || [])];
+                                                                updatedImages.splice(idx, 1);
+                                                                setCurrentProduct({ ...currentProduct, images: updatedImages });
+                                                            }}
+                                                            className="absolute top-1.5 right-1.5 z-20 bg-dark/70 hover:bg-red-600 text-white rounded-full p-1 transition-colors"
+                                                            title="Remove image"
+                                                        >
+                                                            <X size={12} />
+                                                        </button>
+                                                    </>
                                                 ) : (
                                                     <div className="text-center p-2 text-gray-400">
                                                         <Upload size={20} className="mx-auto mb-1 text-gray-400 group-hover:text-primary" />
@@ -480,95 +517,27 @@ const Products: React.FC = () => {
                                 </div>
                             </div>
 
-                            {/* Variants Management */}
-                            <div className="space-y-4 pt-4 border-t border-gray-100">
-                                <div className="flex justify-between items-center">
-                                    <h3 className="text-xs font-bold uppercase text-gray-400 tracking-wider">Size & Color Variants</h3>
-                                    <button
-                                        type="button"
-                                        onClick={handleGenerateVariants}
-                                        className="text-xs text-primary font-bold hover:underline"
-                                    >
-                                        Auto-Generate Combinations
-                                    </button>
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-600 mb-1">Available Sizes</label>
-                                        <div className="flex flex-wrap gap-2">
-                                            {['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'].map(sz => (
-                                                <label key={sz} className="flex items-center gap-1.5 text-xs bg-gray-50 px-2.5 py-1 rounded border cursor-pointer">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={currentProduct.sizes?.includes(sz)}
-                                                        onChange={(e) => {
-                                                            const sizes = currentProduct.sizes || [];
-                                                            if (e.target.checked) {
-                                                                setCurrentProduct({ ...currentProduct, sizes: [...sizes, sz] });
-                                                            } else {
-                                                                setCurrentProduct({ ...currentProduct, sizes: sizes.filter(s => s !== sz) });
-                                                            }
-                                                        }}
-                                                        className="accent-primary"
-                                                    />
-                                                    <span>{sz}</span>
-                                                </label>
-                                            ))}
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-600 mb-1">Colors (Comma separated)</label>
-                                        <input
-                                            type="text"
-                                            value={currentProduct.colors?.join(', ') || ''}
-                                            onChange={(e) => {
-                                                const colors = e.target.value.split(',').map(c => c.trim()).filter(Boolean);
-                                                setCurrentProduct({ ...currentProduct, colors });
-                                            }}
-                                            placeholder="Olive, Wine, Sage"
-                                            className="w-full border border-gray-200 p-2.5 rounded-md text-xs outline-none focus:border-primary"
-                                        />
-                                    </div>
-                                </div>
-
-                                {currentProduct.variants && currentProduct.variants.length > 0 && (
-                                    <div className="mt-3 border rounded-lg overflow-hidden">
-                                        <table className="w-full text-left text-xs">
-                                            <thead className="bg-gray-50 border-b border-gray-100 text-gray-500">
-                                                <tr>
-                                                    <th className="p-2">Size</th>
-                                                    <th className="p-2">Color</th>
-                                                    <th className="p-2">SKU</th>
-                                                    <th className="p-2">Stock</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody className="divide-y divide-gray-100">
-                                                {currentProduct.variants.map((v, i) => (
-                                                    <tr key={i}>
-                                                        <td className="p-2 font-bold">{v.size}</td>
-                                                        <td className="p-2">{v.color}</td>
-                                                        <td className="p-2 font-mono text-[10px]">{v.sku}</td>
-                                                        <td className="p-2">
-                                                            <input
-                                                                type="number"
-                                                                value={v.stock}
-                                                                onChange={(e) => {
-                                                                    const val = parseInt(e.target.value) || 0;
-                                                                    const updated = [...(currentProduct.variants || [])];
-                                                                    updated[i] = { ...updated[i], stock: val };
-                                                                    setCurrentProduct({ ...currentProduct, variants: updated });
-                                                                }}
-                                                                className="w-16 border rounded px-1.5 py-0.5"
-                                                            />
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                )}
+                            {/* Advanced Color, Size & Variant Management */}
+                            <div className="pt-4 border-t border-gray-100">
+                                <ProductVariantManager
+                                    colorVariants={currentProduct.color_variants || []}
+                                    onChange={(updated) => {
+                                        const flatVars = updated.flatMap(c => c.variants);
+                                        const total = flatVars.reduce((sum, v) => sum + (Number(v.stock) || 0), 0);
+                                        setCurrentProduct(prev => ({
+                                            ...prev,
+                                            color_variants: updated,
+                                            variants: flatVars,
+                                            colors: updated.map(c => c.name),
+                                            sizes: Array.from(new Set(flatVars.map(v => v.size).filter(Boolean))),
+                                            stock: total
+                                        }));
+                                    }}
+                                    basePrice={Number(currentProduct.price) || 0}
+                                    baseSku={currentProduct.sku || 'OLR'}
+                                    stagedImages={stagedColorImages}
+                                    onStagedImagesChange={setStagedColorImages}
+                                />
                             </div>
 
                             {/* Flags */}

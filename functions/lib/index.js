@@ -33,12 +33,13 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.retryShipment = exports.assignAdminClaim = exports.verifyRazorpayPayment = exports.createRazorpayOrder = void 0;
+exports.uploadCloudinaryImage = exports.deleteCloudinaryAsset = exports.getCloudinaryUploadSignature = exports.retryShipment = exports.assignAdminClaim = exports.verifyRazorpayPayment = exports.createRazorpayOrder = void 0;
 const admin = __importStar(require("firebase-admin"));
 const https_1 = require("firebase-functions/v2/https");
 const razorpay_1 = require("./payments/razorpay");
 const claims_1 = require("./admin/claims");
 const shiprocket_1 = require("./shipping/shiprocket");
+const cloudinary_1 = require("./cloudinary/cloudinary");
 // Initialize Firebase Admin
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -94,5 +95,38 @@ exports.retryShipment = (0, https_1.onCall)({ region: 'asia-south1' }, async (re
     }
     await (0, shiprocket_1.createShiprocketOrder)(orderId, docSnap.data());
     return { success: true, message: 'Shiprocket creation triggered.' };
+});
+/**
+ * Callable Function: Get Cloudinary Upload Signature (Signed Upload)
+ */
+exports.getCloudinaryUploadSignature = (0, https_1.onCall)({ region: 'asia-south1' }, async (request) => {
+    try {
+        return await (0, cloudinary_1.handleGetUploadSignature)(request.data, request.auth);
+    }
+    catch (err) {
+        throw new https_1.HttpsError('permission-denied', err.message);
+    }
+});
+/**
+ * Callable Function: Delete Cloudinary Image
+ */
+exports.deleteCloudinaryAsset = (0, https_1.onCall)({ region: 'asia-south1' }, async (request) => {
+    try {
+        return await (0, cloudinary_1.handleDeleteAsset)(request.data, request.auth);
+    }
+    catch (err) {
+        throw new https_1.HttpsError('permission-denied', err.message);
+    }
+});
+/**
+ * Callable Function: Direct Server Upload to Cloudinary
+ */
+exports.uploadCloudinaryImage = (0, https_1.onCall)({ region: 'asia-south1' }, async (request) => {
+    try {
+        return await (0, cloudinary_1.handleServerSideUpload)(request.data, request.auth);
+    }
+    catch (err) {
+        throw new https_1.HttpsError('permission-denied', err.message);
+    }
 });
 //# sourceMappingURL=index.js.map

@@ -3,6 +3,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '../types';
 import { motion } from 'framer-motion';
+import { getOptimizedImageUrl } from '../services/cloudinaryService';
 
 interface ProductCardProps {
     product: Product;
@@ -10,7 +11,8 @@ interface ProductCardProps {
 
 const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     // Placeholder image if no images uploaded
-    const mainImage = product.images?.[0]?.image_url || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1000&auto=format&fit=crop';
+    const rawImage = product.images?.[0]?.image_url || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1000&auto=format&fit=crop';
+    const mainImage = getOptimizedImageUrl(rawImage, { width: 700 });
 
     const isNew = Boolean(product.new_arrival);
     const isSale = !!product.sale_price && product.sale_price < product.price;
@@ -33,6 +35,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                 <img
                     src={mainImage}
                     alt={product.name}
+                    loading="lazy"
                     className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
 

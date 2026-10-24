@@ -21,6 +21,7 @@ import Account from './pages/Account/Profile';
 import AdminLogin from './pages/Admin/Login';
 import AdminLayout from './pages/Admin/Layout';
 import Dashboard from './pages/Admin/Dashboard';
+import HeroBanner from './pages/Admin/HeroBanner';
 import Products from './pages/Admin/Products';
 import Categories from './pages/Admin/Categories';
 import Orders from './pages/Admin/Orders';
@@ -103,6 +104,7 @@ function App() {
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<Navigate to="/admin/dashboard" replace />} />
               <Route path="dashboard" element={<Dashboard />} />
+              <Route path="hero" element={<HeroBanner />} />
               <Route path="products" element={<Products />} />
               <Route path="categories" element={<Categories />} />
               <Route path="orders" element={<Orders />} />

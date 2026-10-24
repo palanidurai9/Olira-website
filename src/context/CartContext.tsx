@@ -4,7 +4,20 @@ import { validateCoupon } from '../services/couponService';
 
 interface CartContextType {
     cart: CartItem[];
-    addToCart: (product: Product, size: string, quantity?: number, color?: string, variantId?: string) => void;
+    addToCart: (
+        product: Product,
+        size: string,
+        quantity?: number,
+        color?: string,
+        variantId?: string,
+        options?: {
+            colorHex?: string;
+            sku?: string;
+            priceOverride?: number | null;
+            imageUrl?: string;
+            stock?: number;
+        }
+    ) => void;
     removeFromCart: (cartId: string) => void;
     updateQuantity: (cartId: string, delta: number) => void;
     clearCart: () => void;
@@ -54,38 +67,57 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         size: string,
         quantity: number = 1,
         color?: string,
-        variantId?: string
+        variantId?: string,
+        options?: {
+            colorHex?: string;
+            sku?: string;
+            priceOverride?: number | null;
+            imageUrl?: string;
+            stock?: number;
+        }
     ) => {
         setCart(prev => {
             const existing = prev.find(item =>
                 item.id === product.id &&
                 item.selectedSize === size &&
-                (!color || item.selectedColor === color)
+                (item.selectedColor || '') === (color || '') &&
+                (variantId ? item.variantId === variantId : true)
             );
 
+            const availableStock = options?.stock !== undefined ? options.stock : product.stock;
+
             if (existing) {
+                const maxAllowed = Math.min(availableStock, existing.quantity + quantity);
                 return prev.map(item =>
                     item.cartId === existing.cartId
-                        ? { ...item, quantity: item.quantity + quantity }
+                        ? { ...item, quantity: maxAllowed, stock: availableStock }
                         : item
                 );
             }
 
-            const mainImage = product.images?.[0]?.image_url || '/src/assets/product-placeholder.png';
+            const mainImage = options?.imageUrl || product.images?.[0]?.image_url || '/src/assets/product-placeholder.png';
+            const effectivePrice = options?.priceOverride !== undefined && options.priceOverride !== null
+                ? options.priceOverride
+                : product.price;
+
+            const effectiveSalePrice = options?.priceOverride !== undefined && options.priceOverride !== null
+                ? undefined
+                : product.sale_price;
 
             const newItem: CartItem = {
-                cartId: `${product.id}-${size}-${color || 'default'}-${Date.now()}`,
+                cartId: `${product.id}-${size}-${color || 'default'}-${variantId || 'novar'}`,
                 id: product.id,
                 variantId,
                 name: product.name,
                 slug: product.slug,
-                price: product.price,
-                sale_price: product.sale_price,
+                price: effectivePrice,
+                sale_price: effectiveSalePrice,
                 selectedSize: size,
                 selectedColor: color,
-                quantity,
-                stock: product.stock,
-                sku: product.sku,
+                selectedColorHex: options?.colorHex,
+                quantity: Math.min(Math.max(1, availableStock), quantity),
+                stock: availableStock,
+                sku: options?.sku || product.sku,
                 fabric: product.fabric,
                 image: mainImage,
                 images: product.images
@@ -105,7 +137,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setCart(prev => prev.map(item => {
             if (item.cartId === cartId) {
                 const newQuantity = item.quantity + delta;
-                return newQuantity > 0 ? { ...item, quantity: newQuantity } : item;
+                if (newQuantity <= 0) return item;
+                if (delta > 0 && newQuantity > item.stock) return item;
+                return { ...item, quantity: newQuantity };
             }
             return item;
         }));

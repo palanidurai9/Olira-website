@@ -7,6 +7,7 @@ import {
 } from '../../services/adminService';
 import type { Category } from '../../types';
 import { Plus, Edit2, Trash2, FolderTree, RefreshCw, Upload, X, Loader2 } from 'lucide-react';
+import { validateImageFile } from '../../services/cloudinaryService';
 
 const Categories: React.FC = () => {
     const [categories, setCategories] = useState<Category[]>([]);
@@ -58,6 +59,12 @@ const Categories: React.FC = () => {
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
             const file = e.target.files[0];
+            const validation = validateImageFile(file);
+            if (!validation.valid) {
+                alert(validation.error);
+                e.target.value = '';
+                return;
+            }
             setImageFile(file);
             setImagePreview(URL.createObjectURL(file));
         }

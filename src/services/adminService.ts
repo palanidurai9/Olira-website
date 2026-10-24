@@ -9,8 +9,8 @@ import {
     addDoc,
     serverTimestamp
 } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { db, storage } from './firebase';
+import { db } from './firebase';
+import { uploadImageToCloudinary, deleteImageFromCloudinary } from './cloudinaryService';
 import type { Product, Category, Order, Coupon, UserProfile } from '../types';
 import { mapDocToProduct } from './productService';
 import { STANDARD_CATEGORIES } from './categoryService';
@@ -113,46 +113,93 @@ export async function getAdminProducts(): Promise<Product[]> {
 }
 
 /**
- * Save or update product with Firebase Storage image upload
+ * Save or update product with Cloudinary image upload and color-specific variant support
  */
 export async function saveAdminProduct(
     productData: Partial<Product>,
-    newImageFiles: { file: File; index: number }[] = []
+    newImageFiles: { file: File; index: number }[] = [],
+    colorImageFiles: { colorId: string; file: File; index: number }[] = []
 ): Promise<Product> {
     const slug = productData.slug || productData.name?.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '') || `prod-${Date.now()}`;
     const productRef = productData.id ? doc(db, 'products', productData.id) : doc(collection(db, 'products'));
 
     const existingImages = [...(productData.images || [])];
 
-    // Upload new image files to Firebase Storage
+    // 1. Upload base product images to Cloudinary
     for (const item of newImageFiles) {
-        const ext = item.file.name.split('.').pop() || 'jpg';
-        const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}.${ext}`;
-        const storageRef = ref(storage, `products/${fileName}`);
-        const snapshot = await uploadBytes(storageRef, item.file);
-        const url = await getDownloadURL(snapshot.ref);
+        const uploadResult = await uploadImageToCloudinary(item.file, 'products');
 
         existingImages[item.index] = {
             id: `img-${Date.now()}-${item.index}`,
-            image_url: url,
+            image_url: uploadResult.secure_url,
+            public_id: uploadResult.public_id,
             order_index: item.index
         };
+    }
+
+    // 2. Process color_variants and upload color-specific images
+    let colorVariants = productData.color_variants ? JSON.parse(JSON.stringify(productData.color_variants)) : [];
+
+    for (const item of colorImageFiles) {
+        const targetColor = colorVariants.find((c: any) => c.id === item.colorId);
+        if (targetColor) {
+            const uploadResult = await uploadImageToCloudinary(item.file, 'products');
+            if (!Array.isArray(targetColor.images)) {
+                targetColor.images = [];
+            }
+            targetColor.images[item.index] = {
+                id: `col-img-${Date.now()}-${item.index}`,
+                color_id: item.colorId,
+                image_url: uploadResult.secure_url,
+                public_id: uploadResult.public_id,
+                alt_text: `${productData.name || 'Product'} in ${targetColor.name}`,
+                order_index: item.index
+            };
+        }
+    }
+
+    // 3. Compute derived arrays for backward compatibility and fast querying
+    const flatVariants = colorVariants.length > 0
+        ? colorVariants.flatMap((c: any) => c.variants)
+        : (productData.variants || []);
+
+    const colors = colorVariants.length > 0
+        ? colorVariants.map((c: any) => c.name)
+        : (productData.colors || []);
+
+    const sizes = colorVariants.length > 0
+        ? (Array.from(new Set(flatVariants.map((v: any) => v.size).filter(Boolean))) as string[])
+        : (productData.sizes || ['S', 'M', 'L', 'XL']);
+
+    const totalStock = flatVariants.length > 0
+        ? flatVariants.reduce((sum: number, v: any) => sum + (Number(v.stock) || 0), 0)
+        : (Number(productData.stock) || 0);
+
+    // If no general images provided, use primary image from the first color
+    if (existingImages.length === 0 && colorVariants.length > 0) {
+        for (const col of colorVariants) {
+            if (col.images && col.images.length > 0) {
+                existingImages.push(...col.images);
+                break;
+            }
+        }
     }
 
     const payload: Record<string, any> = {
         name: productData.name || '',
         slug,
         price: Number(productData.price) || 0,
-        sale_price: productData.sale_price !== undefined ? Number(productData.sale_price) : null,
-        compare_at_price: productData.compare_at_price !== undefined ? Number(productData.compare_at_price) : null,
+        sale_price: productData.sale_price !== undefined && productData.sale_price !== null ? Number(productData.sale_price) : null,
+        compare_at_price: productData.compare_at_price !== undefined && productData.compare_at_price !== null ? Number(productData.compare_at_price) : null,
         description: productData.description || '',
         short_description: productData.short_description || '',
         fabric: productData.fabric || '',
         care: productData.care || '',
-        sizes: productData.sizes || ['S', 'M', 'L', 'XL'],
-        colors: productData.colors || [],
-        variants: productData.variants || [],
-        stock: Number(productData.stock) || 0,
+        sizes,
+        colors,
+        color_variants: colorVariants,
+        variants: flatVariants,
+        stock: totalStock,
         featured: Boolean(productData.featured),
         new_arrival: Boolean(productData.new_arrival),
         bestseller: Boolean(productData.bestseller),
@@ -179,7 +226,27 @@ export async function saveAdminProduct(
  * Delete product
  */
 export async function deleteAdminProduct(id: string): Promise<void> {
-    await deleteDoc(doc(db, 'products', id));
+    const productRef = doc(db, 'products', id);
+    try {
+        const snap = await getDoc(productRef);
+        if (snap.exists()) {
+            const data = snap.data();
+            if (data.images && Array.isArray(data.images)) {
+                for (const img of data.images) {
+                    if (img.public_id) {
+                        try {
+                            await deleteImageFromCloudinary(img.public_id);
+                        } catch (e) {
+                            console.warn(`Could not delete Cloudinary image ${img.public_id}:`, e);
+                        }
+                    }
+                }
+            }
+        }
+    } catch (fetchErr) {
+        console.warn('Error reading product before deletion:', fetchErr);
+    }
+    await deleteDoc(productRef);
 }
 
 /**
@@ -201,11 +268,8 @@ export async function saveAdminCategory(category: Partial<Category>, imageFile?:
     let imageUrl = category.image_url || '';
 
     if (imageFile) {
-        const ext = imageFile.name.split('.').pop() || 'png';
-        const fileName = `category-${Date.now()}.${ext}`;
-        const storageRef = ref(storage, `categories/${fileName}`);
-        const snapshot = await uploadBytes(storageRef, imageFile);
-        imageUrl = await getDownloadURL(snapshot.ref);
+        const uploadResult = await uploadImageToCloudinary(imageFile, 'categories');
+        imageUrl = uploadResult.secure_url;
     }
 
     const slug = category.slug || category.name?.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '');

@@ -76,7 +76,7 @@ const Cart: React.FC = () => {
                                 <div key={item.cartId} className="bg-white p-4 rounded-lg border border-gray-100 shadow-sm flex gap-4 items-center">
                                     <div className="w-20 h-24 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
                                         <img
-                                            src={item.images?.[0]?.image_url || '/src/assets/product-placeholder.png'}
+                                            src={item.image || item.images?.[0]?.image_url || '/src/assets/product-placeholder.png'}
                                             alt={item.name}
                                             className="w-full h-full object-cover"
                                         />
@@ -86,7 +86,27 @@ const Cart: React.FC = () => {
                                         <div className="flex justify-between items-start">
                                             <div>
                                                 <h3 className="font-medium text-dark">{item.name}</h3>
-                                                <p className="text-sm text-gray-500">Size: {item.selectedSize} | Fabric: {item.fabric}</p>
+                                                <div className="flex items-center gap-2 mt-1 text-xs text-gray-500">
+                                                    {item.selectedColor && (
+                                                        <span className="flex items-center gap-1.5">
+                                                            {item.selectedColorHex && (
+                                                                <span
+                                                                    className="w-2.5 h-2.5 rounded-full border border-gray-300 inline-block"
+                                                                    style={{ backgroundColor: item.selectedColorHex }}
+                                                                />
+                                                            )}
+                                                            <span>Color: <strong className="text-dark font-medium">{item.selectedColor}</strong></span>
+                                                            <span className="text-gray-300">|</span>
+                                                        </span>
+                                                    )}
+                                                    <span>Size: <strong className="text-dark font-medium">{item.selectedSize}</strong></span>
+                                                    {item.fabric && (
+                                                        <>
+                                                            <span className="text-gray-300">|</span>
+                                                            <span>Fabric: {item.fabric}</span>
+                                                        </>
+                                                    )}
+                                                </div>
                                             </div>
                                             <button
                                                 onClick={() => removeFromCart(item.cartId)}
@@ -108,7 +128,8 @@ const Cart: React.FC = () => {
                                                 <span className="px-2 py-1 font-medium text-dark min-w-[20px] text-center">{item.quantity}</span>
                                                 <button
                                                     onClick={() => updateQuantity(item.cartId, 1)}
-                                                    className="px-3 py-1 text-gray-500 hover:bg-gray-50"
+                                                    disabled={item.quantity >= item.stock}
+                                                    className="px-3 py-1 text-gray-500 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
                                                 >
                                                     +
                                                 </button>

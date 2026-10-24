@@ -6,12 +6,13 @@ A production-grade women's fashion e-commerce platform built with React, Vite, T
 
 ## Architecture Overview
 
-- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Framer Motion, Lucide Icons
-- **Backend & Database**: Firebase Authentication, Cloud Firestore, Firebase Storage, Firebase Cloud Functions
+- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS, Framer Motion, Lucide Icons
+- **Backend & Database**: Firebase Authentication, Cloud Firestore, Firebase Cloud Functions
+- **Image Storage & Delivery**: Cloudinary (Signed direct uploads, auto-format `f_auto`, auto-quality `q_auto`, responsive sizing)
 - **Payment Processing**: Razorpay (Dual-mode: Server-side order creation + signature verification)
 - **Logistics & Shipping**: Shiprocket API integration (AWB generation, label, live tracking)
 - **Email Notifications**: Resend API (Order confirmation, invoice, dispatch updates)
-- **Security**: Custom claims-based role management (`role: 'admin'`), atomic stock reduction via Firestore transactions, strict Firestore & Storage security rules
+- **Security**: Custom claims-based role management (`role: 'admin'`), atomic stock reduction via Firestore transactions, strict Firestore security rules
 
 ---
 
@@ -75,14 +76,28 @@ Once granted, the user can log in at `/admin/login` and access `/admin/*`.
 
 ---
 
-## Firebase Deployment
+## Cloudinary Image Storage & Cloud Functions Deployment
 
-### Deploy Security Rules & Indexes
+Cloudinary manages all product imagery, categories, and customer review uploads securely. Server-side secrets are stored exclusively in Firebase Secret Manager:
+
+### 1. Set Secrets in Firebase Functions
 ```bash
-firebase deploy --only firestore:rules,storage:rules,firestore:indexes
+firebase functions:secrets:set CLOUDINARY_CLOUD_NAME
+firebase functions:secrets:set CLOUDINARY_API_KEY
+firebase functions:secrets:set CLOUDINARY_API_SECRET
+
+firebase functions:secrets:set RAZORPAY_KEY_SECRET
+firebase functions:secrets:set SHIPROCKET_EMAIL
+firebase functions:secrets:set SHIPROCKET_PASSWORD
+firebase functions:secrets:set RESEND_API_KEY
 ```
 
-### Deploy Cloud Functions
+### 2. Deploy Security Rules & Indexes
+```bash
+firebase deploy --only firestore:rules,firestore:indexes
+```
+
+### 3. Deploy Cloud Functions
 ```bash
 cd functions
 npm install
@@ -90,10 +105,13 @@ npm run build
 firebase deploy --only functions
 ```
 
-Set server-side secrets in Firebase Functions:
+### 4. Optional: Migrate Existing Firebase Storage Images to Cloudinary
+If you have older products stored with Firebase Storage URLs:
 ```bash
-firebase functions:secrets:set RAZORPAY_KEY_SECRET
-firebase functions:secrets:set SHIPROCKET_EMAIL
-firebase functions:secrets:set SHIPROCKET_PASSWORD
-firebase functions:secrets:set RESEND_API_KEY
+# Preview what will be migrated without making changes:
+CLOUDINARY_CLOUD_NAME=xxx CLOUDINARY_API_KEY=xxx CLOUDINARY_API_SECRET=xxx node scripts/migrate-images-to-cloudinary.js --dry-run
+
+# Run the live migration:
+CLOUDINARY_CLOUD_NAME=xxx CLOUDINARY_API_KEY=xxx CLOUDINARY_API_SECRET=xxx node scripts/migrate-images-to-cloudinary.js
 ```
+

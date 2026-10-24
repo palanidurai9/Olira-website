@@ -4,8 +4,6 @@ import { getAuth } from 'firebase/auth';
 import type { Auth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import type { Firestore } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
-import type { FirebaseStorage } from 'firebase/storage';
 import { getFunctions } from 'firebase/functions';
 import type { Functions } from 'firebase/functions';
 
@@ -21,7 +19,6 @@ const firebaseConfig = {
 const app: FirebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 const auth: Auth = getAuth(app);
 const db: Firestore = getFirestore(app);
-const storage: FirebaseStorage = getStorage(app);
 const functions: Functions = getFunctions(app, 'asia-south1'); // Asia South 1 (Mumbai) is ideal for Indian commerce
 
-export { app, auth, db, storage, functions };
+export { app, auth, db, functions };

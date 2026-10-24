@@ -3,17 +3,37 @@ export interface ProductVariant {
     sku: string;
     size: string;
     color: string;
+    color_id?: string;
+    color_hex?: string;
     price: number;
+    price_override?: number | null;
     stock: number;
     active: boolean;
     image?: string;
 }
 
+export interface ProductColor {
+    id: string;
+    name: string;
+    hex: string;
+    code?: string;
+    active: boolean;
+    images: ProductImage[];
+    sizes?: string[];
+    variants: ProductVariant[];
+}
+
 export interface ProductImage {
     id: string;
     product_id?: string;
+    color_id?: string;
     image_url: string;
+    url?: string;
+    public_id?: string;
+    alt_text?: string;
+    altText?: string;
     order_index: number;
+    isPrimary?: boolean;
 }
 
 export interface Product {
@@ -28,7 +48,8 @@ export interface Product {
     fabric?: string;
     care?: string;
     sizes: string[];
-    colors?: string[];
+    colors: string[];
+    color_variants?: ProductColor[];
     variants?: ProductVariant[];
     stock: number;
     featured: boolean;
@@ -96,6 +117,7 @@ export interface CartItem {
     sale_price?: number;
     selectedSize: string;
     selectedColor?: string;
+    selectedColorHex?: string;
     quantity: number;
     stock: number;
     sku?: string;
@@ -127,6 +149,7 @@ export interface OrderItem {
     slug?: string;
     size: string;
     color?: string;
+    color_hex?: string;
     sku?: string;
     price: number;
     quantity: number;
@@ -202,3 +225,16 @@ export interface AdminLog {
     details?: Record<string, any>;
     timestamp: string;
 }
+
+export interface HeroSettings {
+    badge?: string;
+    heading: string;
+    subheading?: string;
+    buttonText?: string;
+    buttonLink?: string;
+    bgImageUrl?: string;
+    bgImagePublicId?: string;
+    overlayOpacity?: number;
+    updatedAt?: string;
+}
+

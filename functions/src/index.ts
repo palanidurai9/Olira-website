@@ -3,6 +3,11 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { handleCreateRazorpayOrder, handleVerifyRazorpayPayment } from './payments/razorpay';
 import { setAdminUserRole } from './admin/claims';
 import { createShiprocketOrder } from './shipping/shiprocket';
+import {
+    handleGetUploadSignature,
+    handleDeleteAsset,
+    handleServerSideUpload
+} from './cloudinary/cloudinary';
 
 // Initialize Firebase Admin
 if (admin.apps.length === 0) {
@@ -62,4 +67,37 @@ export const retryShipment = onCall({ region: 'asia-south1' }, async (request) =
 
     await createShiprocketOrder(orderId, docSnap.data());
     return { success: true, message: 'Shiprocket creation triggered.' };
+});
+
+/**
+ * Callable Function: Get Cloudinary Upload Signature (Signed Upload)
+ */
+export const getCloudinaryUploadSignature = onCall({ region: 'asia-south1' }, async (request) => {
+    try {
+        return await handleGetUploadSignature(request.data, request.auth);
+    } catch (err: any) {
+        throw new HttpsError('permission-denied', err.message);
+    }
+});
+
+/**
+ * Callable Function: Delete Cloudinary Image
+ */
+export const deleteCloudinaryAsset = onCall({ region: 'asia-south1' }, async (request) => {
+    try {
+        return await handleDeleteAsset(request.data, request.auth);
+    } catch (err: any) {
+        throw new HttpsError('permission-denied', err.message);
+    }
+});
+
+/**
+ * Callable Function: Direct Server Upload to Cloudinary
+ */
+export const uploadCloudinaryImage = onCall({ region: 'asia-south1' }, async (request) => {
+    try {
+        return await handleServerSideUpload(request.data, request.auth);
+    } catch (err: any) {
+        throw new HttpsError('permission-denied', err.message);
+    }
 });

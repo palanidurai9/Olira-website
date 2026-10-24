@@ -1,24 +1,31 @@
 /**
  * OLIRAA Firestore Database Seed Script
  * Run with: node scripts/seed.js
- * Requires serviceAccountKey.json or GOOGLE_APPLICATION_CREDENTIALS
  */
 
-const admin = require('firebase-admin');
+import { initializeApp, cert } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
-// Initialize Firebase Admin
-if (!admin.apps.length) {
-    try {
-        admin.initializeApp({
-            credential: admin.credential.applicationDefault()
-        });
-    } catch (e) {
-        console.log('Using default credentials or project ID from env');
-        admin.initializeApp();
-    }
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const serviceAccountPath = path.resolve(__dirname, '../serviceAccountKey.json');
+
+if (!fs.existsSync(serviceAccountPath)) {
+    console.error('\x1b[31mError: serviceAccountKey.json not found in project root.\x1b[0m');
+    process.exit(1);
 }
 
-const db = admin.firestore();
+const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
+
+const app = initializeApp({
+    credential: cert(serviceAccount)
+});
+
+const db = getFirestore(app);
 
 const CATEGORIES = [
     {
@@ -69,6 +76,85 @@ const CATEGORIES = [
 ];
 
 const PRODUCTS = [
+    {
+        id: 'prod-black-white-orange-chudithar',
+        name: 'Black, White and Orange Chudithar',
+        slug: 'black-white-and-orange-chudithar',
+        price: 2699,
+        sale_price: 2299,
+        compare_at_price: 3199,
+        description: '<p>A classic boutique chudithar collection presented in Black, White, and vibrant Orange with color-specific embroidery and premium tailoring.</p>',
+        fabric: 'Chanderi Silk & Pure Cotton',
+        care: 'Dry Clean Only',
+        sizes: ['M', 'L', 'XL'],
+        colors: ['Black', 'White', 'Orange'],
+        stock: 14,
+        featured: true,
+        new_arrival: true,
+        bestseller: true,
+        status: 'active',
+        sku: 'OLI-CHUD-001',
+        tags: ['chudithar', 'festive', 'silk', 'color-variant'],
+        launch_date: new Date().toISOString().split('T')[0],
+        category_id: 'cat-kurti-set',
+        category_slug: 'kurti-set',
+        images: [
+            { id: 'img-blk-1', image_url: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?q=80&w=1000', order_index: 0 },
+            { id: 'img-wht-1', image_url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1000', order_index: 1 },
+            { id: 'img-org-1', image_url: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?q=80&w=1000', order_index: 2 }
+        ],
+        color_variants: [
+            {
+                id: 'color-black',
+                name: 'Black',
+                hex: '#000000',
+                active: true,
+                images: [
+                    { id: 'img-blk-1', url: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?q=80&w=1000', isPrimary: true, altText: 'Chudithar in Black - Front View' },
+                    { id: 'img-blk-2', url: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?q=80&w=1000', isPrimary: false, altText: 'Chudithar in Black - Detail' }
+                ],
+                sizes: ['M'],
+                variants: [
+                    { id: 'var-blk-m', color_id: 'color-black', color_name: 'Black', color_hex: '#000000', size: 'M', sku: 'OLI-BLK-M', stock: 5, active: true }
+                ]
+            },
+            {
+                id: 'color-white',
+                name: 'White',
+                hex: '#FFFFFF',
+                active: true,
+                images: [
+                    { id: 'img-wht-1', url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1000', isPrimary: true, altText: 'Chudithar in White - Front View' },
+                    { id: 'img-wht-2', url: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?q=80&w=1000', isPrimary: false, altText: 'Chudithar in White - Angle View' }
+                ],
+                sizes: ['L'],
+                variants: [
+                    { id: 'var-wht-l', color_id: 'color-white', color_name: 'White', color_hex: '#FFFFFF', size: 'L', sku: 'OLI-WHT-L', stock: 3, active: true }
+                ]
+            },
+            {
+                id: 'color-orange',
+                name: 'Orange',
+                hex: '#F28C28',
+                active: true,
+                images: [
+                    { id: 'img-org-1', url: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?q=80&w=1000', isPrimary: true, altText: 'Chudithar in Orange - Front View' },
+                    { id: 'img-org-2', url: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=1000', isPrimary: false, altText: 'Chudithar in Orange - Fabric Detail' }
+                ],
+                sizes: ['L', 'XL'],
+                variants: [
+                    { id: 'var-org-l', color_id: 'color-orange', color_name: 'Orange', color_hex: '#F28C28', size: 'L', sku: 'OLI-ORG-L', stock: 4, active: true },
+                    { id: 'var-org-xl', color_id: 'color-orange', color_name: 'Orange', color_hex: '#F28C28', size: 'XL', sku: 'OLI-ORG-XL', stock: 2, active: true }
+                ]
+            }
+        ],
+        variants: [
+            { id: 'var-blk-m', color_id: 'color-black', color: 'Black', color_hex: '#000000', size: 'M', sku: 'OLI-BLK-M', price: 2299, stock: 5, active: true },
+            { id: 'var-wht-l', color_id: 'color-white', color: 'White', color_hex: '#FFFFFF', size: 'L', sku: 'OLI-WHT-L', price: 2299, stock: 3, active: true },
+            { id: 'var-org-l', color_id: 'color-orange', color: 'Orange', color_hex: '#F28C28', size: 'L', sku: 'OLI-ORG-L', price: 2299, stock: 4, active: true },
+            { id: 'var-org-xl', color_id: 'color-orange', color: 'Orange', color_hex: '#F28C28', size: 'XL', sku: 'OLI-ORG-XL', price: 2299, stock: 2, active: true }
+        ]
+    },
     {
         id: 'prod-emerald-kurti-set',
         name: 'Emerald Olive Handcrafted Kurti Set',
@@ -225,7 +311,7 @@ async function seed() {
     }
     console.log('✓ Coupons seeded.');
 
-    console.log('\nSeed completed successfully!');
+    console.log('\n\x1b[32m✨ Catalog seeding completed successfully!\x1b[0m');
 }
 
 seed().catch(err => {

@@ -61,6 +61,7 @@ export async function createCodOrder(params: CreateOrderParams): Promise<Order> 
             name: item.name,
             size: item.selectedSize,
             color: item.selectedColor,
+            color_hex: item.selectedColorHex,
             sku: item.sku,
             price: item.sale_price || item.price,
             quantity: item.quantity,
@@ -81,7 +82,7 @@ export async function createCodOrder(params: CreateOrderParams): Promise<Order> 
 
     // Use transaction to atomically verify and reduce stock
     await runTransaction(db, async (transaction) => {
-        // 1. Check stock for each item
+        // 1. Check stock for each item and exact variant
         for (const item of params.items) {
             const productRef = doc(db, 'products', item.id);
             const productSnap = await transaction.get(productRef);
@@ -90,14 +91,72 @@ export async function createCodOrder(params: CreateOrderParams): Promise<Order> 
                 throw new Error(`Product ${item.name} not found`);
             }
 
-            const currentStock = Number(productSnap.data().stock) || 0;
-            if (currentStock < item.quantity) {
-                throw new Error(`Insufficient stock for ${item.name}. Only ${currentStock} remaining.`);
+            const pData = productSnap.data();
+            const currentTotalStock = Number(pData.stock) || 0;
+
+            if (currentTotalStock < item.quantity) {
+                throw new Error(`Insufficient stock for ${item.name}. Only ${currentTotalStock} remaining.`);
             }
 
-            // Deduct product stock
+            let updatedVariants = Array.isArray(pData.variants) ? [...pData.variants] : [];
+            let updatedColorVariants = Array.isArray(pData.color_variants) ? JSON.parse(JSON.stringify(pData.color_variants)) : [];
+
+            // Variant stock check and deduction
+            if (item.variantId || item.selectedSize) {
+                let matchedVariantIndex = -1;
+                if (item.variantId) {
+                    matchedVariantIndex = updatedVariants.findIndex((v: any) => v.id === item.variantId);
+                }
+                if (matchedVariantIndex === -1 && item.selectedSize) {
+                    matchedVariantIndex = updatedVariants.findIndex((v: any) =>
+                        v.size === item.selectedSize &&
+                        (!item.selectedColor || (v.color || v.color_name || '').toLowerCase() === item.selectedColor.toLowerCase())
+                    );
+                }
+
+                if (matchedVariantIndex !== -1) {
+                    const variant = updatedVariants[matchedVariantIndex];
+                    const variantStock = Number(variant.stock) || 0;
+                    if (variantStock < item.quantity) {
+                        throw new Error(
+                            `Insufficient stock for ${item.name} (${item.selectedColor ? item.selectedColor + ' / ' : ''}${item.selectedSize}). Only ${variantStock} remaining.`
+                        );
+                    }
+                    updatedVariants[matchedVariantIndex] = {
+                        ...variant,
+                        stock: Math.max(0, variantStock - item.quantity)
+                    };
+                }
+
+                if (updatedColorVariants.length > 0) {
+                    const targetColor = updatedColorVariants.find((c: any) =>
+                        (item.selectedColor && c.name?.toLowerCase() === item.selectedColor.toLowerCase()) ||
+                        (item.variantId && c.variants?.some((v: any) => v.id === item.variantId))
+                    );
+
+                    if (targetColor && targetColor.variants) {
+                        const vIndex = targetColor.variants.findIndex((v: any) =>
+                            (item.variantId && v.id === item.variantId) ||
+                            (item.selectedSize && v.size === item.selectedSize)
+                        );
+                        if (vIndex !== -1) {
+                            const vStock = Number(targetColor.variants[vIndex].stock) || 0;
+                            if (vStock < item.quantity && matchedVariantIndex === -1) {
+                                throw new Error(
+                                    `Insufficient stock for ${item.name} (${targetColor.name} / ${item.selectedSize}). Only ${vStock} remaining.`
+                                );
+                            }
+                            targetColor.variants[vIndex].stock = Math.max(0, vStock - item.quantity);
+                        }
+                    }
+                }
+            }
+
+            // Deduct product overall stock and update document
             transaction.update(productRef, {
-                stock: Math.max(0, currentStock - item.quantity),
+                stock: Math.max(0, currentTotalStock - item.quantity),
+                variants: updatedVariants,
+                color_variants: updatedColorVariants,
                 updated_at: new Date().toISOString()
             });
         }
@@ -217,6 +276,7 @@ export async function verifyAndCompleteRazorpayPayment(payload: {
             name: item.name,
             size: item.selectedSize,
             color: item.selectedColor,
+            color_hex: item.selectedColorHex,
             sku: item.sku,
             price: item.sale_price || item.price,
             quantity: item.quantity,
@@ -238,21 +298,71 @@ export async function verifyAndCompleteRazorpayPayment(payload: {
         updated_at: new Date().toISOString()
     };
 
+    // Idempotency: check if order already exists with this payment id
+    const existingOrders = await getDocs(query(collection(db, 'orders'), where('razorpay_payment_id', '==', payload.razorpayPaymentId)));
+    if (!existingOrders.empty) {
+        return { id: existingOrders.docs[0].id, ...existingOrders.docs[0].data() } as Order;
+    }
+
     await setDoc(orderRef, {
         ...orderData,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
     });
 
-    // Deduct stock
+    // Deduct stock for each item and exact variant
     for (const item of payload.orderParams.items) {
         try {
             const productRef = doc(db, 'products', item.id);
             const pSnap = await getDoc(productRef);
             if (pSnap.exists()) {
-                const currentStock = Number(pSnap.data().stock) || 0;
+                const pData = pSnap.data();
+                const currentStock = Number(pData.stock) || 0;
+                let updatedVariants = Array.isArray(pData.variants) ? [...pData.variants] : [];
+                let updatedColorVariants = Array.isArray(pData.color_variants) ? JSON.parse(JSON.stringify(pData.color_variants)) : [];
+
+                if (item.variantId || item.selectedSize) {
+                    let matchedVariantIndex = -1;
+                    if (item.variantId) {
+                        matchedVariantIndex = updatedVariants.findIndex((v: any) => v.id === item.variantId);
+                    }
+                    if (matchedVariantIndex === -1 && item.selectedSize) {
+                        matchedVariantIndex = updatedVariants.findIndex((v: any) =>
+                            v.size === item.selectedSize &&
+                            (!item.selectedColor || (v.color || v.color_name || '').toLowerCase() === item.selectedColor.toLowerCase())
+                        );
+                    }
+                    if (matchedVariantIndex !== -1) {
+                        const variant = updatedVariants[matchedVariantIndex];
+                        updatedVariants[matchedVariantIndex] = {
+                            ...variant,
+                            stock: Math.max(0, (Number(variant.stock) || 0) - item.quantity)
+                        };
+                    }
+
+                    if (updatedColorVariants.length > 0) {
+                        const targetColor = updatedColorVariants.find((c: any) =>
+                            (item.selectedColor && c.name?.toLowerCase() === item.selectedColor.toLowerCase()) ||
+                            (item.variantId && c.variants?.some((v: any) => v.id === item.variantId))
+                        );
+
+                        if (targetColor && targetColor.variants) {
+                            const vIndex = targetColor.variants.findIndex((v: any) =>
+                                (item.variantId && v.id === item.variantId) ||
+                                (item.selectedSize && v.size === item.selectedSize)
+                            );
+                            if (vIndex !== -1) {
+                                targetColor.variants[vIndex].stock = Math.max(0, (Number(targetColor.variants[vIndex].stock) || 0) - item.quantity);
+                            }
+                        }
+                    }
+                }
+
                 await updateDoc(productRef, {
-                    stock: Math.max(0, currentStock - item.quantity)
+                    stock: Math.max(0, currentStock - item.quantity),
+                    variants: updatedVariants,
+                    color_variants: updatedColorVariants,
+                    updated_at: new Date().toISOString()
                 });
             }
         } catch (e) {

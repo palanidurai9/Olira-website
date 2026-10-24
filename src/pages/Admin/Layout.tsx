@@ -11,7 +11,8 @@ import {
     Users,
     MessageSquare,
     LogOut,
-    ExternalLink
+    ExternalLink,
+    Sparkles
 } from 'lucide-react';
 
 const AdminLayout: React.FC = () => {
@@ -62,6 +63,14 @@ const AdminLayout: React.FC = () => {
                     >
                         <LayoutDashboard size={18} />
                         <span>Dashboard</span>
+                    </NavLink>
+
+                    <NavLink
+                        to="/admin/hero"
+                        className={({ isActive }) => `flex items-center space-x-3 px-4 py-2.5 rounded-lg text-sm transition-colors ${isActive ? 'bg-primary/10 text-primary font-bold' : 'text-gray-600 hover:bg-gray-50 hover:text-dark'}`}
+                    >
+                        <Sparkles size={18} />
+                        <span>Hero Banner</span>
                     </NavLink>
 
                     <NavLink
