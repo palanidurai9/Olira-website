@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DollarSign, ShoppingBag, Users, TrendingUp, AlertTriangle } from 'lucide-react';
 import { getDashboardStats } from '../../services/adminService';
+import productPlaceholder from '../../assets/product-placeholder.png';
 
 const Dashboard: React.FC = () => {
     const navigate = useNavigate();
@@ -190,7 +191,7 @@ const Dashboard: React.FC = () => {
                                 <div key={product.id} className="flex items-center gap-3 p-3 rounded-lg border border-amber-100 bg-amber-50/30">
                                     <div className="w-10 h-12 bg-gray-200 rounded overflow-hidden flex-shrink-0">
                                         <img
-                                            src={product.images?.[0]?.image_url || '/src/assets/product-placeholder.png'}
+                                            src={product.images?.[0]?.image_url || productPlaceholder}
                                             alt=""
                                             className="w-full h-full object-cover"
                                         />

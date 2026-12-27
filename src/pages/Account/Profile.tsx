@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { Package, User as UserIcon, LogOut, MapPin, Plus, Trash2, Truck, ExternalLink } from 'lucide-react';
 import { format } from 'date-fns';
 import type { Order, Address } from '../../types';
+import productPlaceholder from '../../assets/product-placeholder.png';
 
 const Account: React.FC = () => {
     const { user, profile, signOut, refreshProfile } = useAuth();
@@ -234,7 +235,7 @@ const Account: React.FC = () => {
                                                         <div key={idx} className="flex gap-4 items-center">
                                                             <div className="w-12 h-16 bg-gray-100 rounded overflow-hidden flex-shrink-0">
                                                                 <img
-                                                                    src={item.image || '/src/assets/product-placeholder.png'}
+                                                                    src={item.image || productPlaceholder}
                                                                     alt={item.name}
                                                                     className="w-full h-full object-cover"
                                                                 />

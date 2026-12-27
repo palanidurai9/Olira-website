@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { Product, CartItem, Coupon } from '../types';
 import { validateCoupon } from '../services/couponService';
+import productPlaceholder from '../assets/product-placeholder.png';
 
 interface CartContextType {
     cart: CartItem[];
@@ -95,7 +96,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 );
             }
 
-            const mainImage = options?.imageUrl || product.images?.[0]?.image_url || '/src/assets/product-placeholder.png';
+            const mainImage = options?.imageUrl || product.images?.[0]?.image_url || productPlaceholder;
             const effectivePrice = options?.priceOverride !== undefined && options.priceOverride !== null
                 ? options.priceOverride
                 : product.price;

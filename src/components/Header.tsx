@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import SearchModal from './SearchModal';
+import oliraLogo from '../assets/olira-text-logo.png';
 
 const Header: React.FC = () => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -34,7 +35,7 @@ const Header: React.FC = () => {
 
                     {/* Logo - Centered Mobile, Left Desktop */}
                     <Link to="/" className="w-28 md:w-36 opacity-100 hover:opacity-90 transition-opacity">
-                        <img src="/src/assets/olira-text-logo.png" alt="Oliraa" className="w-full h-auto object-contain " />
+                        <img src={oliraLogo} alt="Oliraa" className="w-full h-auto object-contain " />
                     </Link>
 
                     {/* Desktop Navigation - Editorial Style */}
@@ -157,7 +158,7 @@ const Header: React.FC = () => {
                             className="fixed inset-y-0 left-0 w-3/4 max-w-sm bg-neutral z-[70] shadow-2xl md:hidden flex flex-col"
                         >
                             <div className="p-5 flex justify-between items-center bg-primary">
-                                <img src="/src/assets/olira-text-logo.png" alt="Oliraa" className="h-6 w-auto object-contain" />
+                                <img src={oliraLogo} alt="Oliraa" className="h-6 w-auto object-contain" />
                                 <button onClick={() => setIsMenuOpen(false)} className="p-2 text-white/80 hover:text-white transition-colors">
                                     <X size={24} />
                                 </button>

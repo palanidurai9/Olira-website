@@ -6,6 +6,7 @@ import { createCodOrder, initializeRazorpayOrder, verifyAndCompleteRazorpayPayme
 import { getUserAddresses } from '../services/authService';
 import type { Address } from '../types';
 import { ArrowLeft, Loader2, CheckCircle, CreditCard, Banknote } from 'lucide-react';
+import oliraLogo from '../assets/olira-text-logo.png';
 
 declare global {
     interface Window {
@@ -158,7 +159,7 @@ const Checkout: React.FC = () => {
                     currency: razorpayData.currency || 'INR',
                     name: 'OLIRAA',
                     description: `Order ${razorpayData.orderId}`,
-                    image: '/src/assets/olira-text-logo.png',
+                    image: oliraLogo,
                     order_id: razorpayData.razorpayOrderId.startsWith('order_') && razorpayData.razorpayOrderId.length > 10 ? razorpayData.razorpayOrderId : undefined,
                     prefill: {
                         name: formData.fullName,

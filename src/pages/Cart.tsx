@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { Trash2, ArrowRight, ShoppingBag, X, Tag } from 'lucide-react';
+import productPlaceholder from '../assets/product-placeholder.png';
 
 const Cart: React.FC = () => {
     const {
@@ -76,7 +77,7 @@ const Cart: React.FC = () => {
                                 <div key={item.cartId} className="bg-white p-4 rounded-lg border border-gray-100 shadow-sm flex gap-4 items-center">
                                     <div className="w-20 h-24 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
                                         <img
-                                            src={item.image || item.images?.[0]?.image_url || '/src/assets/product-placeholder.png'}
+                                            src={item.image || item.images?.[0]?.image_url || productPlaceholder}
                                             alt={item.name}
                                             className="w-full h-full object-cover"
                                         />

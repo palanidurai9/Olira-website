@@ -10,6 +10,7 @@ import type { Product, Category } from '../../types';
 import { Plus, Edit2, Trash2, Search, X, Save, Loader2, Upload, Star } from 'lucide-react';
 import { validateImageFile } from '../../services/cloudinaryService';
 import { ProductVariantManager } from '../../components/admin/ProductVariantManager';
+import productPlaceholder from '../../assets/product-placeholder.png';
 
 const Products: React.FC = () => {
     const location = useLocation();
@@ -267,7 +268,7 @@ const Products: React.FC = () => {
                                             <div className="flex items-center gap-3">
                                                 <div className="w-12 h-14 bg-gray-100 rounded-md overflow-hidden shrink-0">
                                                     <img
-                                                        src={product.images?.[0]?.image_url || '/src/assets/product-placeholder.png'}
+                                                        src={product.images?.[0]?.image_url || productPlaceholder}
                                                         alt=""
                                                         className="w-full h-full object-cover"
                                                     />

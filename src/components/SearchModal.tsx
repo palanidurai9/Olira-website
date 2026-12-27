@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import type { Product } from '../types';
 import { getProducts } from '../services/productService';
+import productPlaceholder from '../assets/product-placeholder.png';
 
 interface SearchModalProps {
     isOpen: boolean;
@@ -120,7 +121,7 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
                                                     <Link to={`/product/${product.slug}`} key={`${product.id}-${idx}`} onClick={onClose} className="group cursor-pointer">
                                                         <div className="aspect-[3/4] overflow-hidden rounded-md bg-gray-100 mb-2">
                                                             <img
-                                                                src={product.images?.[0]?.image_url || '/src/assets/product-placeholder.png'}
+                                                                src={product.images?.[0]?.image_url || productPlaceholder}
                                                                 alt={product.name}
                                                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                                                             />
@@ -159,7 +160,7 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
                                                     <Link to={`/product/${product.slug}`} key={product.id} onClick={onClose} className="group cursor-pointer">
                                                         <div className="aspect-[3/4] overflow-hidden rounded-md bg-gray-100 mb-2">
                                                             <img
-                                                                src={product.images?.[0]?.image_url || '/src/assets/product-placeholder.png'}
+                                                                src={product.images?.[0]?.image_url || productPlaceholder}
                                                                 alt={product.name}
                                                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                                                             />
@@ -190,7 +191,7 @@ const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
                                                     <Link to={`/product/${product.slug}`} key={product.id} onClick={onClose} className="group cursor-pointer">
                                                         <div className="aspect-[3/4] overflow-hidden rounded-md bg-gray-100 mb-2">
                                                             <img
-                                                                src={product.images?.[0]?.image_url || '/src/assets/product-placeholder.png'}
+                                                                src={product.images?.[0]?.image_url || productPlaceholder}
                                                                 alt={product.name}
                                                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                                                             />

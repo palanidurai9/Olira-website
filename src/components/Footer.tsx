@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Minus, Plus, Instagram, Facebook, Twitter, ShoppingBag, HelpCircle, FileText, Mail } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import oliraLogo from '../assets/olira-text-logo.png';
 
 const Footer: React.FC = () => {
     // Accordion state
@@ -78,7 +79,7 @@ const Footer: React.FC = () => {
 
                 {/* Brand Logo - Centered */}
                 <div className="flex justify-center mb-16">
-                    <img src="/src/assets/olira-text-logo.png" alt="Oliraa" className="w-80 opacity-90" />
+                    <img src={oliraLogo} alt="Oliraa" className="w-80 opacity-90" />
                 </div>
 
                 {/* Desktop Grid Layout (Visible on md+) */}

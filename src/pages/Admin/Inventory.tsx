@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getAdminProducts, updateAdminStock } from '../../services/adminService';
 import type { Product } from '../../types';
 import { Search, AlertTriangle, CheckCircle, Boxes, Save } from 'lucide-react';
+import productPlaceholder from '../../assets/product-placeholder.png';
 
 const Inventory: React.FC = () => {
     const [products, setProducts] = useState<Product[]>([]);
@@ -156,7 +157,7 @@ const Inventory: React.FC = () => {
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-12 bg-gray-100 rounded overflow-hidden shrink-0">
                                                     <img
-                                                        src={p.images?.[0]?.image_url || '/src/assets/product-placeholder.png'}
+                                                        src={p.images?.[0]?.image_url || productPlaceholder}
                                                         alt=""
                                                         className="w-full h-full object-cover"
                                                     />
