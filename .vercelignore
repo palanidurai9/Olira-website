@@ -1,0 +1,22 @@
+# Dependencies & build output
+node_modules
+dist
+dist-ssr
+
+# Secrets & local environment files
+.env
+.env.*
+serviceAccountKey.json
+
+# Firebase backend & admin scripts
+functions
+scripts
+firebase.json
+firestore.rules
+firestore.indexes.json
+
+# Misc
+.git
+.vscode
+.DS_Store
+README.md
